@@ -1,9 +1,9 @@
-name: Auto Post Video to Facebook & Instagram
+name: Auto Post Video to Facebook & Instagram (SICS)
 
 on:
   schedule:
-    # 8:25 AM, 12:55 PM, 4:55 PM, 8:55 PM IST
-    - cron: '55 2,7,11,15 * * *'
+    # 8:35 AM, 12:35 PM, 4:35 PM, 8:35 PM IST
+    - cron: '5 3,7,11,15 * * *'
   workflow_dispatch:
 
 permissions:
@@ -31,6 +31,6 @@ jobs:
       - name: Run Auto Poster
         env:
           FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
-          FB_PAGE_ID: "862087436995735"
+          FB_PAGE_ID: "1508732285663236"
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
         run: python main.py
