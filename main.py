@@ -8,13 +8,14 @@ import edge_tts
 from gtts import gTTS
 
 FB_ACCESS_TOKEN = os.environ.get("FB_ACCESS_TOKEN")
-FB_PAGE_ID = os.environ.get("FB_PAGE_ID", "862087436995735")
+FB_PAGE_ID = os.environ.get("FB_PAGE_ID", "1508732285663236")
 IG_USER_ID = os.environ.get("IG_USER_ID")
 WHATSAPP_NUMBER = "+91 9144515974"
+WEBSITE_URL = "vegahex.info/track"
 GRAPH_VERSION = "v27.0"
 CLIPS_DIR = "clips"
 FINAL_VIDEO = "latest_reel.mp4"
-GITHUB_REPO = "susmita90179-create/auto-ai-videos"
+GITHUB_REPO = "susmita90179-create/sics-auto-videos"
 FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 VOICES = [
@@ -107,7 +108,7 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
         (
             ["pickup"],
             f"क्या आप सिलीगुड़ी से {dest_hi} पार्सल या डॉक्यूमेंट भेजना चाहते हैं? "
-            f"वेगाह एक्सप्रेस के साथ पाएं फास्ट डोरस्टेप पिकअप सर्विस।",
+            f"सिलीगुड़ी इंटरनेशनल कूरियर सर्विस के साथ पाएं फास्ट डोरस्टेप पिकअप सर्विस।",
         ),
         (
             ["pack"],
@@ -129,16 +130,16 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
         ),
         (
             ["delivery"],
-            "ऑनलाइन लाइव ट्रैकिंग और डोर टू डोर डिलीवरी के लिए आज ही व्हाट्सएप करें "
-            "9144515974 पर। वेगाह एक्सप्रेस, सिलीगुड़ी।",
+            f"ऑनलाइन लाइव ट्रैकिंग और डोर टू डोर डिलीवरी के लिए आज ही व्हाट्सएप करें "
+            f"{WHATSAPP_NUMBER.replace('+91 ', '')} पर। सिलीगुड़ी इंटरनेशनल कूरियर सर्विस।",
         ),
     ]
 
-    title_txt = escape_drawtext("VEGAH EXPRESS")
+    title_txt = escape_drawtext("SILIGURI INT'L COURIER")
     route_txt = escape_drawtext(f"Siliguri to {dest_en}")
     price_txt = escape_drawtext(price_badge)
     phone_txt = escape_drawtext(f"WhatsApp: {WHATSAPP_NUMBER}")
-    web_txt = escape_drawtext("Track: vegahex.info/track")
+    web_txt = escape_drawtext(f"Track: {WEBSITE_URL}")
 
     vf_filters = [
         "scale=720:1280:force_original_aspect_ratio=increase",
@@ -146,7 +147,7 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
         "fps=30",
         "format=yuv420p",
         (
-            f"drawtext=fontfile={FONT_PATH}:text='{title_txt}':fontcolor=white:fontsize=48:"
+            f"drawtext=fontfile={FONT_PATH}:text='{title_txt}':fontcolor=white:fontsize=42:"
             f"box=1:boxcolor=0x002B5B@0.85:boxborderw=15:x=(w-text_w)/2:y=75"
         ),
         (
@@ -208,7 +209,6 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
         for seg in segment_files:
             f.write(f"file '{seg}'\n")
 
-    # Instagram-এর জন্য একদম ক্লিন স্ট্রিম ও faststart সহ ফাইনাল এনকোড
     concat_cmd = [
         "ffmpeg", "-y",
         "-f", "concat",
@@ -234,7 +234,6 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
 
 
 def push_video_to_github_and_get_url(video_path: str) -> str:
-    """ভিডিওটি GitHub repo-তে পুশ করে ফাস্ট raw.githubusercontent.com লিংক তৈরি করে।"""
     subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
     subprocess.run(["git", "config", "user.email", "github-actions[bot]@users.noreply.github.com"], check=True)
     subprocess.run(["git", "add", "-f", video_path], check=True)
@@ -244,7 +243,7 @@ def push_video_to_github_and_get_url(video_path: str) -> str:
     commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
     raw_url = f"https://raw.githubusercontent.com/{GITHUB_REPO}/{commit_sha}/{video_path}"
     print(f"🔗 GitHub Public Video URL: {raw_url}")
-    time.sleep(5)  # GitHub CDN ready হওয়ার জন্য ৫ সেকেন্ড অপেক্ষা
+    time.sleep(5)
     return raw_url
 
 
@@ -254,11 +253,11 @@ def build_caption(destination: str, dest_type: str) -> str:
     return (
         f"Siliguri to {destination} Fast & Safe {service_label} Service! ✈️📦\n\n"
         f"Door-to-door parcel & document delivery from Siliguri to {destination} "
-        f"with full tracking and customs support by VEGAH Express.\n\n"
+        f"with full tracking and customs support by Siliguri International Courier Service.\n\n"
         f"💰 Domestic starts from ₹20/kg | International starts from ₹500/kg\n"
         f"📞 WhatsApp / Book now: {WHATSAPP_NUMBER}\n"
-        f"🌐 Track online: https://vegahex.info/track\n\n"
-        f"#SiliguriTo{clean_dest} #VEGAHExpress #SiliguriCourier "
+        f"🌐 Track online: https://{WEBSITE_URL}\n\n"
+        f"#SiliguriTo{clean_dest} #SiliguriInternationalCourier #SiliguriCourier "
         f"#InternationalCourier #CourierServiceSiliguri #NorthBengal #SiliguriBusiness "
         f"#ParcelDelivery #AirCargo #WorldwideShipping #ExportFromIndia "
         f"#DoorToDoorDelivery #ShippingTo{clean_dest} #ViralReels #ReelsIndia"
