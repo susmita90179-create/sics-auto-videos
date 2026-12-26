@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import random
 import subprocess
@@ -11,10 +12,11 @@ FB_ACCESS_TOKEN = os.environ.get("FB_ACCESS_TOKEN")
 FB_PAGE_ID = os.environ.get("FB_PAGE_ID", "1508732285663236")
 IG_USER_ID = os.environ.get("IG_USER_ID")
 WHATSAPP_NUMBER = "+91 9144515974"
-WEBSITE_URL = "vegahex.info/track"
+WEBSITE_URL = "vegahex.info"
 GRAPH_VERSION = "v27.0"
 CLIPS_DIR = "clips"
 FINAL_VIDEO = "latest_reel.mp4"
+STATE_FILE = "post_state.json"
 GITHUB_REPO = "susmita90179-create/sics-auto-videos"
 FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
@@ -35,6 +37,62 @@ DESTINATIONS = [
     ("Mumbai", "मुंबई", "domestic"),
     ("Bangalore", "बैंगलोर", "domestic"),
 ]
+
+
+def load_state() -> dict:
+    if os.path.exists(STATE_FILE):
+        try:
+            with open(STATE_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict):
+                    return data
+        except Exception as e:
+            print(f"⚠️ Could not read {STATE_FILE}: {e}")
+    return {
+        "dest_index": -1,
+        "voice_index": -1,
+        "recent_dests": [],
+    }
+
+
+def save_state(state: dict):
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2, ensure_ascii=False)
+
+
+def pick_next_destination(state: dict) -> tuple[tuple[str, str, str], dict]:
+    total = len(DESTINATIONS)
+    last_idx = state.get("dest_index", -1)
+
+    if last_idx < 0:
+        # First run: pick randomly, then rotate sequentially on future runs
+        next_idx = random.randrange(total)
+    else:
+        # Slight shuffle feel while strictly avoiding immediate repeats
+        candidates = [i for i in range(total) if i != last_idx]
+        recent = state.get("recent_dests", [])
+        fresh = [i for i in candidates if i not in recent[-3:]]
+        pool = fresh if fresh else candidates
+        next_idx = random.choice(pool)
+
+    recent = state.get("recent_dests", [])
+    recent.append(next_idx)
+    state["dest_index"] = next_idx
+    state["recent_dests"] = recent[-5:]
+    return DESTINATIONS[next_idx], state
+
+
+def pick_next_voice(state: dict) -> tuple[str, str, dict]:
+    last_voice_idx = state.get("voice_index", -1)
+    if last_voice_idx < 0:
+        next_voice_idx = random.randrange(len(VOICES))
+    else:
+        next_voice_idx = (last_voice_idx + 1) % len(VOICES)
+
+    state["voice_index"] = next_voice_idx
+    voice = VOICES[next_voice_idx]
+    voice_label = "Male" if "Madhur" in voice else "Female"
+    return voice, voice_label, state
 
 
 def get_clip_by_prefix(prefixes: list[str]) -> str:
@@ -86,11 +144,9 @@ def write_textfile(path: str, text: str):
         f.write(text)
 
 
-def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
-    voice = random.choice(VOICES)
-    voice_label = "Male" if "Madhur" in voice else "Female"
+def build_synced_video(dest_en: str, dest_hi: str, dest_type: str, voice: str, voice_label: str) -> str:
     mention_price = random.choice([True, True, False])
-    print(f"🎙️ Voice: {voice_label} | Mention Price: {mention_price}")
+    print(f"🎙️ Voice: {voice_label} ({voice}) | Mention Price: {mention_price}")
 
     if dest_type == "domestic":
         price_voice = "डोमेस्टिक कूरियर सिर्फ 20 रुपये प्रति किलो से शुरू और इंटरनेशनल 500 रुपये प्रति किलो से शुरू।"
@@ -140,7 +196,7 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
     write_textfile("txt_route.txt", f"Siliguri to {dest_en}")
     write_textfile("txt_price.txt", price_badge)
     write_textfile("txt_phone.txt", f"WhatsApp: {WHATSAPP_NUMBER}")
-    write_textfile("txt_web.txt", f"Track: {WEBSITE_URL}")
+    write_textfile("txt_web.txt", WEBSITE_URL)
 
     vf_filters = [
         "scale=720:1280:force_original_aspect_ratio=increase",
@@ -240,11 +296,15 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
     return FINAL_VIDEO
 
 
-def push_video_to_github_and_get_url(video_path: str) -> str:
+def push_video_and_state_to_github(video_path: str, state_path: str) -> str:
     subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
     subprocess.run(["git", "config", "user.email", "github-actions[bot]@users.noreply.github.com"], check=True)
-    subprocess.run(["git", "add", "-f", video_path], check=True)
-    subprocess.run(["git", "commit", "-m", "Update latest reel for Instagram"], check=True)
+    files_to_add = [video_path]
+    if os.path.exists(state_path):
+        files_to_add.append(state_path)
+    subprocess.run(["git", "add", "-f", *files_to_add], check=True)
+    subprocess.run(["git", "commit", "-m", "Update latest reel and rotation state"], check=True)
+    subprocess.run(["git", "pull", "--rebase", "origin", "HEAD"], check=False)
     subprocess.run(["git", "push"], check=True)
 
     commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
@@ -263,7 +323,7 @@ def build_caption(destination: str, dest_type: str) -> str:
         f"with full tracking and customs support by Siliguri International Courier Service.\n\n"
         f"💰 Domestic starts from ₹20/kg | International starts from ₹500/kg\n"
         f"📞 WhatsApp / Book now: {WHATSAPP_NUMBER}\n"
-        f"🌐 Track online: https://{WEBSITE_URL}\n\n"
+        f"🌐 https://{WEBSITE_URL}/\n\n"
         f"#SiliguriTo{clean_dest} #SiliguriInternationalCourier #SiliguriCourier "
         f"#InternationalCourier #CourierServiceSiliguri #NorthBengal #SiliguriBusiness "
         f"#ParcelDelivery #AirCargo #WorldwideShipping #ExportFromIndia "
@@ -349,12 +409,16 @@ def post_to_instagram_reels(public_video_url: str, caption: str) -> str:
 
 
 if __name__ == "__main__":
-    dest_en, dest_hi, dest_type = random.choice(DESTINATIONS)
+    state = load_state()
+    (dest_en, dest_hi, dest_type), state = pick_next_destination(state)
+    voice, voice_label, state = pick_next_voice(state)
+    save_state(state)
+
     print(f"📍 Destination: Siliguri to {dest_en} ({dest_type})")
 
-    video_path = build_synced_video(dest_en, dest_hi, dest_type)
+    video_path = build_synced_video(dest_en, dest_hi, dest_type, voice, voice_label)
     caption = build_caption(dest_en, dest_type)
 
     post_to_facebook_page(video_path, caption)
-    public_url = push_video_to_github_and_get_url(video_path)
+    public_url = push_video_and_state_to_github(video_path, STATE_FILE)
     post_to_instagram_reels(public_url, caption)
