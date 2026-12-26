@@ -12,7 +12,7 @@ FB_ACCESS_TOKEN = os.environ.get("FB_ACCESS_TOKEN")
 FB_PAGE_ID = os.environ.get("FB_PAGE_ID", "1508732285663236")
 IG_USER_ID = os.environ.get("IG_USER_ID")
 WHATSAPP_NUMBER = "+91 9144515974"
-WEBSITE_URL = "vegahex.info"
+WEBSITE_URL = "https://vegahex.info/"
 GRAPH_VERSION = "v27.0"
 CLIPS_DIR = "clips"
 FINAL_VIDEO = "latest_reel.mp4"
@@ -65,10 +65,8 @@ def pick_next_destination(state: dict) -> tuple[tuple[str, str, str], dict]:
     last_idx = state.get("dest_index", -1)
 
     if last_idx < 0:
-        # First run: pick randomly, then rotate sequentially on future runs
         next_idx = random.randrange(total)
     else:
-        # Slight shuffle feel while strictly avoiding immediate repeats
         candidates = [i for i in range(total) if i != last_idx]
         recent = state.get("recent_dests", [])
         fresh = [i for i in candidates if i not in recent[-3:]]
@@ -196,7 +194,6 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str, voice: str, v
     write_textfile("txt_route.txt", f"Siliguri to {dest_en}")
     write_textfile("txt_price.txt", price_badge)
     write_textfile("txt_phone.txt", f"WhatsApp: {WHATSAPP_NUMBER}")
-    write_textfile("txt_web.txt", WEBSITE_URL)
 
     vf_filters = [
         "scale=720:1280:force_original_aspect_ratio=increase",
@@ -213,18 +210,14 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str, voice: str, v
         ),
         (
             f"drawtext=fontfile={FONT_PATH}:textfile=txt_phone.txt:fontcolor=white:fontsize=36:"
-            f"box=1:boxcolor=0x008000@0.85:boxborderw=12:x=(w-text_w)/2:y=h-195"
-        ),
-        (
-            f"drawtext=fontfile={FONT_PATH}:textfile=txt_web.txt:fontcolor=white:fontsize=26:"
-            f"box=1:boxcolor=black@0.75:boxborderw=8:x=(w-text_w)/2:y=h-130"
+            f"box=1:boxcolor=0x008000@0.85:boxborderw=12:x=(w-text_w)/2:y=h-145"
         ),
     ]
 
     if mention_price:
         vf_filters.append(
             f"drawtext=fontfile={FONT_PATH}:textfile=txt_price.txt:fontcolor=white:fontsize=28:"
-            f"box=1:boxcolor=0xD9381E@0.88:boxborderw=10:x=(w-text_w)/2:y=h-260"
+            f"box=1:boxcolor=0xD9381E@0.88:boxborderw=10:x=(w-text_w)/2:y=h-220"
         )
 
     vf_string = ",".join(vf_filters)
@@ -323,7 +316,7 @@ def build_caption(destination: str, dest_type: str) -> str:
         f"with full tracking and customs support by Siliguri International Courier Service.\n\n"
         f"💰 Domestic starts from ₹20/kg | International starts from ₹500/kg\n"
         f"📞 WhatsApp / Book now: {WHATSAPP_NUMBER}\n"
-        f"🌐 https://{WEBSITE_URL}/\n\n"
+        f"🌐 {WEBSITE_URL}\n\n"
         f"#SiliguriTo{clean_dest} #SiliguriInternationalCourier #SiliguriCourier "
         f"#InternationalCourier #CourierServiceSiliguri #NorthBengal #SiliguriBusiness "
         f"#ParcelDelivery #AirCargo #WorldwideShipping #ExportFromIndia "
