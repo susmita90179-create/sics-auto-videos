@@ -81,8 +81,9 @@ def generate_tts_safe(text: str, voice: str, output_mp3: str):
     tts.save(output_mp3)
 
 
-def escape_drawtext(text: str) -> str:
-    return text.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+def write_textfile(path: str, text: str):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
 
 
 def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
@@ -135,11 +136,11 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
         ),
     ]
 
-    title_txt = escape_drawtext("SILIGURI INT'L COURIER")
-    route_txt = escape_drawtext(f"Siliguri to {dest_en}")
-    price_txt = escape_drawtext(price_badge)
-    phone_txt = escape_drawtext(f"WhatsApp: {WHATSAPP_NUMBER}")
-    web_txt = escape_drawtext(f"Track: {WEBSITE_URL}")
+    write_textfile("txt_title.txt", "SILIGURI INT'L COURIER")
+    write_textfile("txt_route.txt", f"Siliguri to {dest_en}")
+    write_textfile("txt_price.txt", price_badge)
+    write_textfile("txt_phone.txt", f"WhatsApp: {WHATSAPP_NUMBER}")
+    write_textfile("txt_web.txt", f"Track: {WEBSITE_URL}")
 
     vf_filters = [
         "scale=720:1280:force_original_aspect_ratio=increase",
@@ -147,26 +148,26 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
         "fps=30",
         "format=yuv420p",
         (
-            f"drawtext=fontfile={FONT_PATH}:text='{title_txt}':fontcolor=white:fontsize=42:"
+            f"drawtext=fontfile={FONT_PATH}:textfile=txt_title.txt:fontcolor=white:fontsize=42:"
             f"box=1:boxcolor=0x002B5B@0.85:boxborderw=15:x=(w-text_w)/2:y=75"
         ),
         (
-            f"drawtext=fontfile={FONT_PATH}:text='{route_txt}':fontcolor=yellow:fontsize=36:"
+            f"drawtext=fontfile={FONT_PATH}:textfile=txt_route.txt:fontcolor=yellow:fontsize=36:"
             f"box=1:boxcolor=black@0.75:boxborderw=12:x=(w-text_w)/2:y=155"
         ),
         (
-            f"drawtext=fontfile={FONT_PATH}:text='{phone_txt}':fontcolor=white:fontsize=36:"
+            f"drawtext=fontfile={FONT_PATH}:textfile=txt_phone.txt:fontcolor=white:fontsize=36:"
             f"box=1:boxcolor=0x008000@0.85:boxborderw=12:x=(w-text_w)/2:y=h-195"
         ),
         (
-            f"drawtext=fontfile={FONT_PATH}:text='{web_txt}':fontcolor=white:fontsize=26:"
+            f"drawtext=fontfile={FONT_PATH}:textfile=txt_web.txt:fontcolor=white:fontsize=26:"
             f"box=1:boxcolor=black@0.75:boxborderw=8:x=(w-text_w)/2:y=h-130"
         ),
     ]
 
     if mention_price:
         vf_filters.append(
-            f"drawtext=fontfile={FONT_PATH}:text='{price_txt}':fontcolor=white:fontsize=28:"
+            f"drawtext=fontfile={FONT_PATH}:textfile=txt_price.txt:fontcolor=white:fontsize=28:"
             f"box=1:boxcolor=0xD9381E@0.88:boxborderw=10:x=(w-text_w)/2:y=h-260"
         )
 
@@ -201,7 +202,10 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
             "-shortest",
             seg_video,
         ]
-        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode != 0:
+            print(res.stderr[-1000:])
+            raise subprocess.CalledProcessError(res.returncode, cmd)
         segment_files.append(seg_video)
         time.sleep(1)
 
@@ -227,7 +231,10 @@ def build_synced_video(dest_en: str, dest_hi: str, dest_type: str) -> str:
         "-movflags", "+faststart",
         FINAL_VIDEO,
     ]
-    subprocess.run(concat_cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    res = subprocess.run(concat_cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        print(res.stderr[-1000:])
+        raise subprocess.CalledProcessError(res.returncode, concat_cmd)
     size_mb = os.path.getsize(FINAL_VIDEO) / (1024 * 1024)
     print(f"✅ Final synced video created: {FINAL_VIDEO} ({size_mb:.2f} MB)")
     return FINAL_VIDEO
