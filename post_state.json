@@ -1,11 +1,11 @@
 {
-  "dest_index": 0,
-  "voice_index": 1,
+  "dest_index": 4,
+  "voice_index": 0,
   "recent_dests": [
-    2,
     5,
     6,
     3,
-    0
+    0,
+    4
   ]
 }
